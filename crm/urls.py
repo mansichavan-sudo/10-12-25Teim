@@ -40,6 +40,17 @@ urlpatterns = [
     path('', include('recommender.urls')),
     path('recommendations/', include('recommender.urls')),
     path("messages/", include("crmapp.urls_message")),
+    path("api/recommender/", include("recommender.urls")),
+    path('api/', include('recommender.urls')),
+    path("recommender/", include("recommender.urls")),
+    path("api/", include("crmapp.urls")),
+
+  
+
+    
+
+
+
 
 
     

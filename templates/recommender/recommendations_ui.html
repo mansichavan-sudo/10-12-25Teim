@@ -8,71 +8,123 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
-        body { background: #f8f9fa; }
-        .card { border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        body { background: #f5f7fb; }
+        .main-card {
+            border-radius: 18px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+            padding: 32px;
+        }
+        .section-card {
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 24px;
+            background: #fff;
+        }
         textarea { min-height: 140px; }
-        .section-title { font-weight: 600; }
+        .section-title {
+            font-weight: 700;
+            font-size: 18px;
+        }
         .email-section { display: none; }
+        .divider-line {
+            border-top: 2px solid #eee;
+            margin: 32px 0;
+        }
     </style>
 </head>
 
 <body class="p-4">
 
 <div class="container mt-4">
-    <div class="card p-4">
+    <div class="main-card bg-white">
 
         <h2 class="text-center mb-4">🤖 AI Product Recommendation System</h2>
 
-        <!-- Tabs -->
-        <ul class="nav nav-tabs" id="recTabs" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link active" data-bs-toggle="tab" href="#content">Content-Based</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="tab" href="#personalized">AI Personalized</a>
-            </li>
-        </ul>
+        <!-- =====================================================
+               AI PERSONALIZED RECOMMENDATION SECTION
+        ====================================================== -->
+        <div class="section-card mt-3">
+            <h5 class="section-title mb-3">AI Personalized Recommendations</h5>
 
-        <div class="tab-content mt-4">
+            <label class="form-label fw-bold">Select Customer</label>
+            <select id="customerDropdown" class="form-select mb-3">
+                <option value="">-- Select Customer --</option>
+            </select>
 
-            <!-- CONTENT BASED -->
-            <div class="tab-pane fade show active" id="content">
+            <div id="contractInfo" class="p-3 border rounded bg-light mb-3" style="display:none;"></div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Select Product</label>
-                    <select id="product" class="form-select">
-                        <option value="">-- Select Product --</option>
-                    </select>
+            <!-- CUSTOMER DETAILS -->
+            <div id="customerDetails" class="mt-3" style="display:none;">
+                <p><strong>Customer ID:</strong> <span id="custId"></span></p>
+                <p><strong>Name:</strong> <span id="custName"></span></p>
+                <p><strong>Address:</strong> <span id="custAddress"></span></p>
+
+                <!-- PURCHASE HISTORY PANEL -->
+                <div class="section-card mt-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="section-title mb-0">🧾 Purchase History</h5>
+                        <button class="btn btn-sm btn-outline-primary" onclick="toggleHistory()">Show/Hide</button>
+                    </div>
+
+                    <div id="purchaseHistoryPanel" class="mt-3" style="display:none;">
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6>Total Spend:</h6>
+                                    <h4 id="phTotalSpend" class="text-success"></h4>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3">
+                                    <h6>Most Purchased Product:</h6>
+                                    <h5 id="phTopProduct"></h5>
+                                </div>
+                            </div>
+                        </div>
+
+                        <table class="table table-bordered">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Total Amount</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="phTable">
+                                <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+
+                    </div>
                 </div>
-
-                <button class="btn btn-primary" onclick="getRecommendations()">Get Recommendations</button>
-
-                <hr>
-
-                <h5 class="section-title">Recommended Products:</h5>
-                <ul id="recommendation-list" class="list-group mt-2"></ul>
-
             </div>
 
-            <!-- PERSONALIZED -->
-            <div class="tab-pane fade" id="personalized">
-                <div class="card p-4 mt-3">
-                    <h5>AI Personalized Recommendations</h5>
-
-                    <label class="form-label fw-bold">Select Customer</label>
-                    <select id="customerDropdown" class="form-select mb-3">
-                        <option value="">-- Select Customer --</option>
-                    </select>
-
-                    <button class="btn btn-primary" onclick="getPersonalized()">Get Personalized</button>
-
-                    <div id="personalized-result" class="mt-3"></div>
-                </div>
+            <!-- CONTRACT SECTION -->
+            <div class="mb-3 mt-3">
+                <label class="form-label fw-bold">Contract Type</label>
+                <select class="form-select" id="contractDropdown" onchange="saveContract()">
+                    <option value="" disabled selected>-- Select Contract Type --</option>
+                    <option value="3M">3 Months</option>
+                    <option value="6M">6 Months</option>
+                    <option value="AMC">AMC</option>
+                </select>
             </div>
 
+            <!-- DEMOGRAPHIC SECTION -->
+            <div class="section-card mt-4">
+                <div class="section-title">🗺️ Demographic Recommendations</div>
+                <p class="text-muted">Based on similar customers from city, state, region.</p>
+                <div id="demographicContainer">Loading...</div>
+            </div>
+
+            <button class="btn btn-primary mt-3 w-100" onclick="getPersonalized()">Get Personalized</button>
+
+            <div id="personalized-result" class="mt-3"></div>
         </div>
 
-        <hr>
+        <div class="divider-line"></div>
 
         <!-- MESSAGE TEMPLATES -->
         <h4 class="section-title">📩 Suggested Message Templates</h4>
@@ -84,27 +136,25 @@
                         data-body="{{ t.body }}"
                         data-subject="{{ t.subject }}"
                         data-type="{{ t.message_type }}">
-                    ({{ t.get_message_type_display }}) {{ t.category }} - {{ t.name }}
+                    ({{ t.get_message_type_display }}) {{ t.category }} – {{ t.name }}
                 </option>
             {% endfor %}
         </select>
 
-        <!-- EMAIL SUBJECT -->
         <div id="emailSubjectDiv" class="email-section mb-3">
             <label class="form-label fw-bold">Email Subject</label>
-            <input id="emailSubject" class="form-control" placeholder="Subject">
+            <input id="emailSubject" class="form-control" placeholder="Subject line here...">
         </div>
 
-        <!-- MESSAGE BODY -->
         <label class="form-label fw-bold">Message Body</label>
         <textarea id="messagePreview" class="form-control"></textarea>
 
-        <button class="btn btn-success mt-3" onclick="openSendModal()">Send to Customer</button>
+        <button class="btn btn-success mt-3 w-100" onclick="openSendModal()">Send to Customer</button>
 
     </div>
 </div>
 
-<!-- SEND CONFIRMATION MODAL -->
+<!-- SEND MODAL -->
 <div class="modal fade" id="sendConfirmModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -135,165 +185,314 @@
 
 <script>
 
+/* --------------------------------------------------
+   ON LOAD
+-------------------------------------------------- */
 document.addEventListener("DOMContentLoaded", () => {
-    loadProducts();
     loadCustomers();
+    document.getElementById("customerDropdown").addEventListener("change", loadCustomerDetails);
 });
 
-/* ============================================================
-   TEMPLATE PLACEHOLDER RENDERING
-   ============================================================ */
+/* --------------------------------------------------
+   TEMPLATE RENDERING
+-------------------------------------------------- */
 {% verbatim %}
 function renderTemplate(text, data) {
     return text
         .replace(/{{\s*customer_name\s*}}/gi, data.customer_name || "")
-        .replace(/{{\s*product\s*}}/gi, data.product || "")
         .replace(/{{\s*recommended_product\s*}}/gi, data.recommended_product || "");
 }
 {% endverbatim %}
 
-/* LOAD PRODUCTS */
-async function loadProducts() {
-    const dropdown = document.getElementById('product');
-
-    try {
-        const res = await fetch('/api/products/');
-        const data = await res.json();
-        data.products.forEach(p => {
-            const opt = document.createElement('option');
-            opt.value = p;
-            opt.textContent = p;
-            dropdown.appendChild(opt);
-        });
-    } catch (e) {
-        console.error("Error loading products:", e);
-    }
-}
-
-/* LOAD CUSTOMERS */
+/* --------------------------------------------------
+   LOAD CUSTOMERS
+-------------------------------------------------- */
 async function loadCustomers() {
-    const dropdown = document.getElementById('customerDropdown');
-    dropdown.innerHTML = `<option value="">Select Customer</option>`;
-
     try {
         const res = await fetch('/api/customers/');
         const data = await res.json();
 
-        data.customers.forEach(c => {
-            const opt = document.createElement('option');
-            opt.value = c.customer_id;
-            opt.textContent = c.customer_name;
+        const dropdown = document.getElementById('customerDropdown');
 
-            let phone = "";
-            if (c.primarycontact && c.primarycontact !== "0") phone = c.primarycontact;
-            else if (c.secondarycontact && c.secondarycontact !== "0") phone = c.secondarycontact;
-            else if (c.phone && c.phone !== "0") phone = c.phone;
+        dropdown.innerHTML = `<option value="">-- Select Customer --</option>`;
 
-            opt.dataset.phone = phone;
-            dropdown.appendChild(opt);
+        (data.customers || data).forEach(c => {
+            dropdown.innerHTML += `
+                <option value="${c.id}"
+                        data-customerid="${c.customerid}"
+                        data-phone="${c.primarycontact || ''}"
+                        data-fullname="${c.fullname}"
+                        data-address="${c.soldtopartyaddress}, ${c.soldtopartycity}, ${c.soldtopartystate} ${c.soldtopartypostal}">
+                    ${c.customerid} – ${c.fullname}
+                </option>`;
         });
 
-    } catch (e) {
-        console.error("Error loading customers:", e);
+    } catch (err) {
+        console.error("Failed to load customers:", err);
     }
 }
 
-/* CONTENT BASED RECOMMENDATIONS */
-function getRecommendations() {
-    const product = document.getElementById('product').value;
-    const list = document.getElementById('recommendation-list');
+/* --------------------------------------------------
+   LOAD CUSTOMER DETAILS
+-------------------------------------------------- */
+function loadCustomerDetails() {
+    const opt = this.selectedOptions[0];
 
-    if (!product) {
-        list.innerHTML = '<li class="list-group-item text-danger">Select a product.</li>';
+    if (!opt.value) {
+        document.getElementById("customerDetails").style.display = "none";
         return;
     }
 
-    list.innerHTML = '<li class="list-group-item">Loading...</li>';
+    document.getElementById("customerDetails").style.display = "block";
 
-    fetch(`/api/recommendations/?product=${product}`)
-        .then(res => res.json())
-        .then(data => {
-            list.innerHTML = '';
-            data.recommended_products?.forEach(item => {
-                list.innerHTML += `<li class="list-group-item">${item}</li>`;
-            });
-        });
+    document.getElementById("custId").textContent = opt.dataset.customerid;
+    document.getElementById("custName").textContent = opt.dataset.fullname;
+    document.getElementById("custAddress").textContent = opt.dataset.address;
+
+    loadPurchaseHistory(opt.dataset.customerid);
+    loadCustomerContract(opt.dataset.customerid);
+    loadDemographic(opt.value);
 }
 
-/* PERSONALIZED RECOMMENDATIONS */
-function getPersonalized() {
-    const customerId = document.getElementById('customerDropdown').value;
-    const result = document.getElementById('personalized-result');
+/* --------------------------------------------------
+   PURCHASE HISTORY
+-------------------------------------------------- */
+async function loadPurchaseHistory(customerCode) {
+    const table = document.getElementById("phTable");
+    table.innerHTML = `<tr><td colspan="5" class="text-center">Loading...</td></tr>`;
 
-    if (!customerId) {
-        result.innerHTML = "<p class='text-danger'>Please select a customer.</p>";
+    try {
+        const res = await fetch(`/api/purchase-history/${customerCode}/`);
+        const data = await res.json();
+        const history = data.purchase_history || [];
+
+        table.innerHTML = "";
+
+        if (!history.length) {
+            table.innerHTML =
+                `<tr><td colspan="5" class="text-danger text-center">No Purchase History</td></tr>`;
+            document.getElementById("phTotalSpend").textContent = "₹0.00";
+            document.getElementById("phTopProduct").textContent = "-";
+            return;
+        }
+
+        let total = 0;
+        let count = {};
+
+        history.forEach(h => {
+            total += Number(h.total_amount);
+
+            count[h.product_name] = (count[h.product_name] || 0) + 1;
+
+            table.innerHTML += `
+                <tr>
+                    <td>${h.product_name}</td>
+                    <td>${h.quantity}</td>
+                    <td>₹${h.total_amount}</td>
+                    <td>${new Date(h.purchased_at).toLocaleDateString()}</td>
+                </tr>`;
+        });
+
+        document.getElementById("phTotalSpend").textContent = "₹" + total.toFixed(2);
+
+        const top = Object.entries(count).sort((a,b)=>b[1]-a[1])[0][0];
+        document.getElementById("phTopProduct").textContent = top;
+
+    } catch (err) {
+        table.innerHTML = `<tr><td colspan="5" class="text-danger text-center">Error loading history</td></tr>`;
+    }
+}
+
+function toggleHistory() {
+    const p = document.getElementById("purchaseHistoryPanel");
+    p.style.display = p.style.display === "none" ? "block" : "none";
+}
+
+/* --------------------------------------------------
+   SAVE CONTRACT
+-------------------------------------------------- */
+async function saveContract() {
+    const opt = document.getElementById("customerDropdown").selectedOptions[0];
+    const customerCode = opt.dataset.customerid;
+    const contractType = document.getElementById("contractDropdown").value;
+
+    if (!customerCode || !contractType) return;
+
+    const info = document.getElementById("contractInfo");
+    info.style.display = "block";
+    info.innerHTML = "Saving...";
+
+    try {
+        const res = await fetch("/save-contract/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({
+                customer_id: customerCode,
+                contract_type: contractType
+            })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+            info.innerHTML = `
+                <strong>Contract Type:</strong> ${contractType}<br>
+                <strong>Start:</strong> ${data.start_date}<br>
+                <strong>End:</strong> ${data.end_date}
+            `;
+        } else {
+            info.innerHTML = `<span class="text-danger">${data.error}</span>`;
+        }
+
+    } catch (err) {
+        info.innerHTML = `<span class="text-danger">Error saving contract.</span>`;
+    }
+}
+
+/* --------------------------------------------------
+   GET CONTRACT
+-------------------------------------------------- */
+async function loadCustomerContract(customerCode) {
+    const info = document.getElementById("contractInfo");
+    const dropdown = document.getElementById("contractDropdown");
+
+    info.style.display = "block";
+    info.innerHTML = "Loading...";
+
+    try {
+        const res = await fetch(`/get-contract/${customerCode}/`);
+        const data = await res.json();
+
+        if (!data.exists) {
+            dropdown.value = "";
+            info.innerHTML = "<em>No contract for this customer.</em>";
+            return;
+        }
+
+        dropdown.value = data.contract_type;
+
+        info.innerHTML = `
+            <strong>Contract:</strong> ${data.contract_type}<br>
+            <strong>Start:</strong> ${data.start_date}<br>
+            <strong>End:</strong> ${data.end_date}<br>
+            <strong>Status:</strong> ${data.status}<br>
+            <strong>Days Left:</strong> ${data.days_left}
+        `;
+
+    } catch (err) {
+        info.innerHTML = `<span class='text-danger'>Failed to load contract.</span>`;
+    }
+}
+
+/* --------------------------------------------------
+   DEMOGRAPHIC
+-------------------------------------------------- */
+async function loadDemographic(pk) {
+    const box = document.getElementById("demographicContainer");
+    box.innerHTML = "Loading...";
+
+    try {
+        const res = await fetch(`/api/demographic/${pk}/`);
+        const data = await res.json();
+
+        if (data.status !== "success") {
+            box.innerHTML = `<p class="text-danger">${data.message}</p>`;
+            return;
+        }
+
+        if (!data.data.length) {
+            box.innerHTML = "<p class='text-muted'>No demographic recommendations.</p>";
+            return;
+        }
+
+        box.innerHTML = data.data.map(
+            r => `<div class="alert alert-light">${r.product_name} — Score: ${r.score}</div>`
+        ).join("");
+
+    } catch (err) {
+        box.innerHTML = "<p class='text-danger'>Error loading demographic data.</p>";
+    }
+}
+
+/* --------------------------------------------------
+   PERSONALIZED RECOMMENDATION
+-------------------------------------------------- */
+async function getPersonalized() {
+    const id = document.getElementById("customerDropdown").value;
+    const result = document.getElementById("personalized-result");
+
+    if (!id) {
+        result.innerHTML = "<p class='text-danger'>Select a customer.</p>";
         return;
     }
 
     result.innerHTML = "<p class='text-muted'>Loading...</p>";
 
-    fetch(`/api/recommendations/${customerId}/`)
-        .then(res => res.json())
-        .then(data => {
+    try {
+        const res = await fetch(`/api/recommendations/${id}/`);
+        const data = await res.json();
 
-            if (data.recommendations?.length) {
+        if (!data.recommendations?.length) {
+            result.innerHTML = "<p class='text-danger'>No recommendations found.</p>";
+            return;
+        }
 
-                const recommended =
-                    data.recommendations[0].product ||
-                    data.recommendations[0].name ||
-                    data.recommendations[0].title ||
-                    "";
+        const product =
+            data.recommendations[0].product ||
+            data.recommendations[0].name ||
+            "Unknown Product";
 
-                result.innerHTML = `
-                    <div class="alert alert-info">
-                        <strong>Recommended Product:</strong> ${recommended}
-                    </div>
-                `;
+        result.innerHTML = `
+            <div class="alert alert-info">
+                <strong>Recommended Product:</strong> ${product}
+            </div>
+        `;
 
-                // Auto-fill template if already loaded
-                const msg = document.getElementById("messagePreview").value;
-                const customerDropdown = document.getElementById("customerDropdown");
-                const customerName = customerDropdown.options[customerDropdown.selectedIndex]?.text;
-                const selectedProduct = document.getElementById("product").value || "";
+        const customerName =
+            document.getElementById("customerDropdown")
+            .selectedOptions[0].text;
 
-                document.getElementById("messagePreview").value = renderTemplate(msg, {
+        document.getElementById("messagePreview").value =
+            renderTemplate(
+                document.getElementById("messagePreview").value,
+                {
                     customer_name: customerName,
-                    product: selectedProduct,
-                    recommended_product: recommended
-                });
+                    recommended_product: product
+                }
+            );
 
-            } else {
-                result.innerHTML = "<p class='text-danger'>No recommendations found.</p>";
-            }
-        });
+    } catch (err) {
+        result.innerHTML = "<p class='text-danger'>Failed to load.</p>";
+    }
 }
 
-/* TEMPLATE SELECTION */
+/* --------------------------------------------------
+   TEMPLATE SELECTION
+-------------------------------------------------- */
 document.getElementById("messageTemplate").addEventListener("change", function () {
-    const selected = this.options[this.selectedIndex];
 
-    const rawBody = selected.getAttribute("data-body") || "";
-    const subject = selected.getAttribute("data-subject") || "";
-    const type = selected.getAttribute("data-type");
+    const opt = this.selectedOptions[0];
 
-    const customerDropdown = document.getElementById("customerDropdown");
-    const customerName = customerDropdown.options[customerDropdown.selectedIndex]?.text || "";
+    const body = opt.dataset.body || "";
+    const subject = opt.dataset.subject || "";
+    const type = opt.dataset.type;
 
-    const selectedProduct = document.getElementById("product").value || "";
+    const customerName =
+        document.getElementById("customerDropdown")
+        .selectedOptions[0]?.text || "";
 
     let recommendedProduct = "";
-    const recommendedLi = document.querySelector("#personalized-result .alert-info");
-    if (recommendedLi) {
-        recommendedProduct = recommendedLi.textContent.replace("Recommended Product:", "").trim();
-    }
+    const rec = document.querySelector("#personalized-result .alert-info");
+    if (rec) recommendedProduct = rec.textContent.replace("Recommended Product:", "").trim();
 
-    const finalBody = renderTemplate(rawBody, {
-        customer_name: customerName,
-        product: selectedProduct,
-        recommended_product: recommendedProduct
-    });
-
-    document.getElementById("messagePreview").value = finalBody;
+    document.getElementById("messagePreview").value =
+        renderTemplate(body, {
+            customer_name: customerName,
+            recommended_product: recommendedProduct
+        });
 
     if (type === "email") {
         document.getElementById("emailSubjectDiv").style.display = "block";
@@ -303,93 +502,70 @@ document.getElementById("messageTemplate").addEventListener("change", function (
     }
 });
 
-/* OPEN SEND MODAL */
+/* --------------------------------------------------
+   SEND MESSAGE
+-------------------------------------------------- */
 function openSendModal() {
+    const cust = document.getElementById("customerDropdown");
+    const temp = document.getElementById("messageTemplate");
 
-    const customerDropdown = document.getElementById("customerDropdown");
-    const customerId = customerDropdown.value;
-    const customerName = customerDropdown.options[customerDropdown.selectedIndex]?.text;
+    if (!cust.value) return alert("Select customer.");
+    if (!temp.value) return alert("Select template.");
 
-    const templateDropdown = document.getElementById("messageTemplate");
-    const templateId = templateDropdown.value;
-    const templateName = templateDropdown.options[templateDropdown.selectedIndex]?.text;
+    const name = cust.selectedOptions[0].text;
+    const tmpl = temp.selectedOptions[0].text;
+    const msg = document.getElementById("messagePreview").value;
+    const phone = cust.selectedOptions[0].dataset.phone;
 
-    if (!customerId) return alert("Please select a customer.");
-    if (!templateId) return alert("Please select a template.");
+    if (!msg.trim()) return alert("Message is empty.");
+    if (!phone) return alert("Customer has no phone.");
 
-    const messageBody = document.getElementById("messagePreview").value;
-    if (!messageBody.trim()) return alert("Message body is empty.");
+    document.getElementById("confirmCustomer").textContent = name;
+    document.getElementById("confirmTemplate").textContent = tmpl;
+    document.getElementById("confirmBody").textContent = msg;
 
-    const selectedProduct = document.getElementById("product").value || "";
+    document.getElementById("confirmBody").dataset.finalMessage = msg;
+    document.getElementById("confirmBody").dataset.phone = phone;
 
-    let recommendedProduct = "";
-    const recommendedLi = document.querySelector("#personalized-result .alert-info");
-    if (recommendedLi) {
-        recommendedProduct = recommendedLi.textContent.replace("Recommended Product:", "").trim();
-    }
-
-    const finalPreview = renderTemplate(messageBody, {
-        customer_name: customerName,
-        product: selectedProduct,
-        recommended_product: recommendedProduct
-    });
-
-    document.getElementById("confirmCustomer").textContent = customerName;
-    document.getElementById("confirmTemplate").textContent = templateName;
-    document.getElementById("confirmBody").textContent = finalPreview;
-
-    document.getElementById("confirmBody").dataset.finalMessage = finalPreview;
-
-    const selectedPhone = customerDropdown.options[customerDropdown.selectedIndex].dataset.phone;
-    if (!selectedPhone) return alert("This customer does not have a valid phone number.");
-
-    document.getElementById("confirmBody").dataset.phone = selectedPhone;
-
-    const modal = new bootstrap.Modal(document.getElementById("sendConfirmModal"));
-    modal.show();
+    new bootstrap.Modal(document.getElementById("sendConfirmModal")).show();
 }
 
-/* SEND FINAL MESSAGE */
 async function confirmSend() {
-
-    const customerId = document.getElementById("customerDropdown").value;
-    const templateId = document.getElementById("messageTemplate").value;
-
-    const confirmBodyElement = document.getElementById("confirmBody");
-
-    const phone = confirmBodyElement.dataset.phone;
-    const finalBody = confirmBodyElement.dataset.finalMessage;
-
-    if (!phone) {
-        alert("Customer phone number missing.");
-        return;
-    }
-
     const payload = {
-        customer_id: customerId,
-        template_id: templateId,
-        phone: phone,
-        rendered_message: finalBody
+        customer_id: document.getElementById("customerDropdown").value,
+        template_id: document.getElementById("messageTemplate").value,
+        phone: document.getElementById("confirmBody").dataset.phone,
+        rendered_message: document.getElementById("confirmBody").dataset.finalMessage
     };
 
     try {
         const res = await fetch("/api/send-message/", {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
 
         const data = await res.json();
 
-        if (data.status === "success") {
-            alert("Message sent successfully!");
-        } else {
-            alert("Failed: " + (data.error || "Unknown error"));
-        }
+        if (data.status === "success") alert("Message sent!");
+        else alert("Failed: " + data.error);
 
-    } catch (e) {
-        alert("Network error while sending.");
+    } catch (err) {
+        alert("Network error.");
     }
+}
+
+/* --------------------------------------------------
+   CSRF
+-------------------------------------------------- */
+function getCookie(name) {
+    const cookies = document.cookie.split(";");
+    for (let c of cookies) {
+        c = c.trim();
+        if (c.startsWith(name + "="))
+            return decodeURIComponent(c.substring(name.length + 1));
+    }
+    return null;
 }
 
 </script>

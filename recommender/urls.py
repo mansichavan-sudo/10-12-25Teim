@@ -2,13 +2,36 @@
 
 from django.urls import path
 from . import views
-from .views import api_ai_personalized,message_timeline_api,api_purchase_history
+from .api import recommend_products
+from . import api_recommend
+from .views_purchase_history import get_purchase_history
+from .views_pest_recommendations import get_pest_recommendations
+
+# API Views
+from .views import (
+    api_ai_personalized,
+    message_timeline_api,
+    api_purchase_history,
+    get_recommendation_api,
+    message_logs,
+    api_purchase_history,
+    
+)
+from .views import get_purchase_history,get_all_customers
+from recommender.api_demographic import demographic_recommendations
+
+# External API modules
+from .api_views import api_send_message, api_customer_details, api_get_customers
+from .recommend_api import get_recommendations
+from .api_recommend import final_recommend_api
+from .views import purchase_history
+
+
 
 urlpatterns = [
 
     # ======================================
-    # 🌐 MAIN UI PAGES (prefix handled in crm/urls.py)
-    # Final URLs: /recommendations/ui/, /recommendations/dashboard/, /recommendations/message-logs/
+    # 🌐 MAIN UI PAGES
     # ======================================
     path('ui/', views.recommendation_ui, name='recommendation_ui'),
     path('dashboard/', views.recommendation_dashboard, name='recommendation_dashboard'),
@@ -16,15 +39,13 @@ urlpatterns = [
 
     # ======================================
     # 🧠 CORE PRODUCT & CUSTOMER API
-    # Final URLs: /recommendations/api/products/, etc.
     # ======================================
     path('api/products/', views.get_all_products, name='get_all_products'),
     path('api/customers/', views.get_all_customers, name='get_all_customers'),
     path('api/customer/<int:cid>/phone/', views.customer_phone, name='customer_phone'),
 
     # ======================================
-    # 🧠 AI & RECOMMENDATION API
-    # Final URLs: /recommendations/api/recommendations/
+    # 🧠 AI & RECOMMENDATION ENDPOINTS
     # ======================================
     path('api/recommendations/', views.recommendations_view, name='api_recommendations'),
     path('api/recommendations/<int:customer_id>/', api_ai_personalized, name='api_recommendations_customer'),
@@ -37,21 +58,105 @@ urlpatterns = [
     path('api/crosssell/<int:customer_id>/', views.crosssell_view, name='api_crosssell'),
 
     # ======================================
-    # 💬 MESSAGE CREATION & SENDING
+    # 💬 MESSAGE GENERATION & SENDING
+    # ======================================
     path('api/generate-message/', views.generate_message, name='api_generate_message'),
-    path('api/send-message/', views.send_message_api, name='api_send_message'),
+
+    # ONLY ONE FINAL send-message endpoint
+    path('api/send-message/', api_send_message, name='api_send_message'),
 
     # ======================================
-    # 📩 DIRECT WHATSAPP & EMAIL SENDERS
-    # Final URLs: /recommendations/send_whatsapp/, /recommendations/send_email/
+    # 📂 Customer Details
+    # ======================================
+   # path('customers/', api_get_customers, name='api_get_customers'),
+   
+    path("customers/", get_all_customers, name="get_all_customers"),
+    path('customer/<int:cid>/details/', api_customer_details, name='api_customer_details'),
+
+    # ======================================
+    # 📩 Direct WhatsApp & Email
+    # ======================================
     path('send_whatsapp/', views.send_whatsapp, name='send_whatsapp'),
     path('send_email/', views.send_email, name='send_email'),
 
-    path('webhook/rapbooster/', views.rapbooster_webhook, name='rapbooster_webhook'),
+    # ======================================
+    # 📜 Logs & Export
+    # ======================================
+    path('logs/', message_logs, name='message_logs'),
+    path('logs/messages/', message_logs, name='message_logs'),
+    path('message-logs/export/csv/', views.export_logs_csv, name='export_logs_csv'),
+    path('message-logs/export/excel/', views.export_logs_excel, name='export_logs_excel'),
+    path('message-logs/export/pdf/', views.export_logs_pdf, name='export_logs_pdf'),
+
+    # ======================================
+    # 🔄 Timeline
+    # ======================================
     path("timeline/<int:customer_id>/", message_timeline_api, name="timeline_api"),
 
+    # ======================================
+    # 🛒 Purchase History
+    # ======================================
     path("recommendations/api/purchase-history/<int:cid>/", api_purchase_history),
+
+    # ======================================
+    # ⭐ Final Working Recommendation Endpoints
+    # ======================================
+    path("api/recommend/<str:customer_id>/", get_recommendations, name="api_recommend"),
+    path("get_recommendations/<int:customer_id>/", get_recommendation_api, name="get_recommendation_api"),
+    # ⭐ Final Unified Recommendation API
+path("api/final/recommend/<int:customer_id>/", final_recommend_api, name="final_recommend_api"),
+
+path("recommend/", recommend_products, name="recommend-products"),
+ path("api/recommend/<str:customer_id>/", api_recommend.final_recommend_api, name="final_recommend_api"),
+
+
+ path("api/recommend/", views.unified_recommendation_api, name="unified_recommend"),
+    path("api/cf/", views.cf_api, name="cf"),
+    path("api/content/", views.content_api, name="content"),
+    path("api/hybrid/", views.hybrid_api, name="hybrid"),
+    path("api/upsell/", views.upsell_crosssell_api, name="upsell_crosssell"),
+
+  #  path("api/customers/<int:id>/", views.get_single_customer, name="get_single_customer"),
+  #  path("api/purchase-history/<int:cid>/", api_purchase_history),
+    path("api/recommend/", views.unified_recommendation_api),
+
+    path("recommendations/api/purchase-history/<int:cid>/", api_purchase_history),
+    path("api/recommendations/<int:cid>/", api_ai_personalized),
+
+    path("recommend-products/", recommend_products, name="recommend_products"),
+
+ 
+
+        path("api/customers/", views.get_all_customers),
+    path("api/recommendations/<str:cust_id>/", views.get_recommendations),
+   
+    path("api/recommendations/<str:customer_id>/", get_recommendations),
+   
+     
+      path("api/demographic/<int:customer_id>/", demographic_recommendations),
+      path("demographic/<int:customer_id>/", demographic_recommendations),
+     
+       path("api/demographic/<int:customer_id>/", demographic_recommendations, name="demographic_recommendations"),
+      
+      # path("purchase-history/<int:customer_id>/", get_purchase_history),
+       path("pest-recommendations/<int:customer_id>/", get_pest_recommendations),
+       path("api/recommend/demographic/<int:customer_id>/", demographic_recommendations),
+       path("demographic-recommendations/<int:customer_id>/", demographic_recommendations),
+
+       
+    path("customers/", get_all_customers, name="get_all_customers"),
+    #path("api/purchase-history/<str:customer_code>/", api_purchase_history)
+   # path("api/purchase-history/<customerid>/", api_purchase_history, name="api_purchase_history"),
+
+    path("api/purchase-history/<str:customer_code>/", api_purchase_history),
+
+
+    path("save-contract/", views.save_customer_contract, name="save_contract"),
+    path("get-contract/<str:customer_id>/", views.get_customer_contract, name="get_contract"),
+
+
 
 
 
 ]
+

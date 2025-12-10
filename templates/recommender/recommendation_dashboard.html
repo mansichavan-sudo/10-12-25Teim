@@ -1,4 +1,4 @@
-{% load static %}
+// {% load static %}
 <!DOCTYPE html>
 <html>
 
@@ -65,6 +65,9 @@
 
         <a href="?type=collaborative&search={{ search }}"
            class="btn btn-outline-primary me-2 {% if filter_type == 'collaborative' %}active{% endif %}">Collaborative</a>
+
+        <a href="?type=demographic&search={{ search }}"
+           class="btn btn-outline-primary me-2 {% if filter_type == 'demographic' %}active{% endif %}">Demographic</a>
     </div>
 
     <!-- SEARCH BAR -->
@@ -86,6 +89,7 @@
                 <th>Customer ID</th>
                 <th>Customer</th>
                 <th>Phone</th>
+                <th>Email</th>
                 <th>Address</th>
 
                 <th>Purchase Product</th>
@@ -108,6 +112,7 @@
                 <td>{{ rec.customer_id }}</td>
                 <td>{{ rec.customer_name }}</td>
                 <td>{{ rec.phone }}</td>
+                <td>{{ rec.email }}</td>
                 <td>{{ rec.address }}</td>
 
                 <td>{{ rec.purchase_product }}</td>
@@ -121,9 +126,9 @@
                 <td>{{ rec.confidence_score }}</td>
 
                 <td class="action-icons">
-
                     <!-- WhatsApp -->
                     <i class="bi bi-whatsapp text-success send-whatsapp"
+                       data-customer-id="{{ rec.customer_id }}"
                        data-phone="{{ rec.phone }}"
                        data-customer="{{ rec.customer_name }}"
                        data-product="{{ rec.recommended_product }}">
@@ -131,12 +136,13 @@
 
                     <!-- Email -->
                     <i class="bi bi-envelope-fill text-primary send-email"
+                       data-customer-id="{{ rec.customer_id }}"
                        data-email="{{ rec.email }}"
                        data-customer="{{ rec.customer_name }}"
                        data-product="{{ rec.recommended_product }}">
                     </i>
-
                 </td>
+
             </tr>
             {% endfor %}
             </tbody>
@@ -201,8 +207,11 @@
 
             <div class="modal-body">
                 <textarea id="modalMessage" class="form-control" rows="4"></textarea>
+
+                <!-- Hidden fields -->
                 <input type="hidden" id="modalType">
                 <input type="hidden" id="modalTarget">
+                <input type="hidden" id="modalCustomerId">
             </div>
 
             <div class="modal-footer">
@@ -219,64 +228,84 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    let sendModal = new bootstrap.Modal(document.getElementById('sendModal'));
+let sendModal = new bootstrap.Modal(document.getElementById('sendModal'));
 
-    const endpoints = {
-        sendWhatsApp: "{% url 'send_whatsapp' %}",
-        sendEmail: "{% url 'send_email' %}"
+const endpoints = {
+    sendWhatsApp: "{% url 'send_whatsapp' %}",
+    sendEmail: "{% url 'send_email' %}"
+};
+
+// WHATSAPP CLICK
+$(".send-whatsapp").click(function () {
+    let customer = $(this).data("customer");
+    let product = $(this).data("product");
+    let phone = $(this).data("phone");
+    let customer_id = $(this).data("customer-id");
+
+    $("#modalType").val("whatsapp");
+    $("#modalTarget").val(phone);
+    $("#modalCustomerId").val(customer_id);
+
+    $("#modalMessage").val(
+        `Hello ${customer}, we recommend the product: ${product}.`
+    );
+
+    sendModal.show();
+});
+
+// EMAIL CLICK
+$(".send-email").click(function () {
+    let customer = $(this).data("customer");
+    let product = $(this).data("product");
+    let email = $(this).data("email");
+    let customer_id = $(this).data("customer-id");
+
+    $("#modalType").val("email");
+    $("#modalTarget").val(email);
+    $("#modalCustomerId").val(customer_id);
+
+    $("#modalMessage").val(
+`Dear ${customer},
+
+We recommend the following product for you:
+${product}
+
+Thank you!`
+    );
+
+    sendModal.show();
+});
+
+// SEND MESSAGE
+$("#confirmSend").click(function () {
+
+    let type = $("#modalType").val();
+    let target = $("#modalTarget").val();
+    let message = $("#modalMessage").val();
+    let customer_id = $("#modalCustomerId").val();
+
+    let url = (type === "whatsapp") ? endpoints.sendWhatsApp : endpoints.sendEmail;
+
+    let payload = {
+        message: message,
+        customer_id: customer_id,
+        csrfmiddlewaretoken: "{{ csrf_token }}"
     };
 
-    // WHATSAPP CLICK
-    $(".send-whatsapp").click(function () {
-        let customer = $(this).data("customer");
-        let product = $(this).data("product");
-        let phone = $(this).data("phone");
+    if (type === "whatsapp") payload["phone"] = target;
+    if (type === "email") payload["email"] = target;
 
-        $("#modalType").val("whatsapp");
-        $("#modalTarget").val(phone);
-        $("#modalMessage").val(`Hello ${customer}, we recommend ${product} for you.`);
-
-        sendModal.show();
-    });
-
-    // EMAIL CLICK
-    $(".send-email").click(function () {
-        let customer = $(this).data("customer");
-        let product = $(this).data("product");
-        let email = $(this).data("email");
-
-        $("#modalType").val("email");
-        $("#modalTarget").val(email);
-        $("#modalMessage").val(`Dear ${customer},\n\nWe recommend the following product for you:\n${product}\n\nThank you!`);
-
-        sendModal.show();
-    });
-
-    // SEND MESSAGE
-    $("#confirmSend").click(function () {
-        let type = $("#modalType").val();
-        let target = $("#modalTarget").val();
-        let message = $("#modalMessage").val();
-
-        let url = (type === "whatsapp") ? endpoints.sendWhatsApp : endpoints.sendEmail;
-
-        let payload = {
-            message: message,
-            csrfmiddlewaretoken: "{{ csrf_token }}"
-        };
-
-        if (type === "whatsapp") payload["phone"] = target;
-        if (type === "email") payload["email"] = target;
-
-        $.post(url, payload)
-        .done(function () {
+    $.post(url, payload)
+        .done(function (res) {
             alert("Message sent successfully!");
             sendModal.hide();
         })
-        .fail(function () {
-            alert("Failed to send message. Please try again.");
+        .fail(function (err) {
+            alert("Failed to send message. Check logs.");
+            console.error(err.responseText);
         });
-    });
+});
+
 </script>
 
 </body>

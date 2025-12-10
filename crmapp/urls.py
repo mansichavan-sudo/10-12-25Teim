@@ -5,7 +5,7 @@ from crm import settings
 from django.conf.urls.static import static
 from .views import send_followup_reminders
 from .views_message_templates import get_template_content
-
+ 
 
 
 
@@ -199,6 +199,7 @@ urlpatterns = [
    
    path('send-reminders/', views.send_followup_reminders, name='send_reminders'),
     path("get-template/<int:template_id>/<int:customer_id>/", get_template_content, name="get_template"),
+ 
 ]
 
 

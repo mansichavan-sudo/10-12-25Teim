@@ -1053,6 +1053,42 @@ class PurchaseHistory(models.Model):
     invoice_type = models.CharField(max_length=20, choices=INVOICE_TYPES, default="NORMAL")
     purchased_at = models.DateTimeField(auto_now_add=True)
 
+    customer_ref = models.BigIntegerField(null=True, blank=True)
+    customer_int = models.IntegerField(null=True, blank=True)
+
+
     def __str__(self):
         title = self.product.product_name if self.product else self.product_name
         return f"{self.customer.fullname} - {title}"
+          
+class CustomerContract(models.Model):
+    customer = models.ForeignKey(
+        customer_details,
+        on_delete=models.CASCADE,
+        db_column='customer_id'  # This will link to crmapp_customer_details.id
+    )
+
+    CONTRACT_CHOICES = [
+        ("3M", "3 Months"),
+        ("6M", "6 Months"),
+        ("AMC", "AMC"),
+    ]
+
+    contract_type = models.CharField(max_length=10, choices=CONTRACT_CHOICES)
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        from datetime import timedelta
+
+        if self.contract_type == "3M":
+            self.end_date = self.start_date + timedelta(days=90)
+        elif self.contract_type == "6M":
+            self.end_date = self.start_date + timedelta(days=180)
+        elif self.contract_type == "AMC":
+            self.end_date = self.start_date + timedelta(days=365)
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.customer.fullname} - {self.contract_type}"

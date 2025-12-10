@@ -114,3 +114,15 @@ class CustomerImportForm(forms.Form):
 
 
 
+from django import forms
+from .models import CustomerContract
+
+class ContractForm(forms.ModelForm):
+    class Meta:
+        model = CustomerContract
+        fields = ['customer', 'contract_type', 'start_date']
+
+        widgets = {
+            'contract_type': forms.Select(attrs={'class': 'form-select'}),
+            'start_date': forms.DateInput(attrs={'type': 'date'})
+        }

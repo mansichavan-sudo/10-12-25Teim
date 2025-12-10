@@ -133,7 +133,8 @@ class PestRecommendation(models.Model):
         'content': 'content',
         'content-based': 'content',
         'content based': 'content',
-        'collaborative': 'collaborative'
+        'collaborative': 'collaborative',
+        'demographic': 'demographic'
     }
 
     RECOMMENDATION_TYPES_CHOICES = [
@@ -141,6 +142,7 @@ class PestRecommendation(models.Model):
         ('crosssell', 'Cross-sell'),
         ('content', 'Content-Based'),
         ('collaborative', 'Collaborative'),
+        ('demographic', 'Demographic'),
     ]
 
     customer = models.ForeignKey(
@@ -202,6 +204,8 @@ class PestRecommendation(models.Model):
             return 'content'
         if 'collaborative' in simple:
             return 'collaborative'
+        if 'demo' in simple:   # NEW
+            return 'demographic'
         return None
 
     def save(self, *args, **kwargs):

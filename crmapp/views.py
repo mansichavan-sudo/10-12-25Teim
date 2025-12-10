@@ -6581,3 +6581,7 @@ from crmapp.models import SentMessageLog
 def sent_logs_view(request):
     logs = SentMessageLog.objects.select_related("customer").order_by("-created_at")
     return render(request, "crmapp/sent_message_logs.html", {"logs": logs})
+
+
+ 
+ 

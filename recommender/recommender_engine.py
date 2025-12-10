@@ -467,12 +467,13 @@ def get_customers_who_bought_product(product_id):
 
 # ---------------------------------------------------------------------
 # ✅ Content-Based Filtering using PestRecommendation table
-# ---------------------------------------------------------------------
+# --------------------------------------------------------------------- 
 def get_content_based_recommendations(product_name, top_n=5):
     """
-    Returns recommendations using actual data from PestRecommendation table.
-    FIXED:
-    - recommended_product was not showing → because .values() missing correct field names
+    Fetches ML-generated pest-based recommendations.
+    This uses:
+        - PestRecommendation.base_product → main product
+        - PestRecommendation.recommended_product → recommended product
     """
 
     qs = (
@@ -487,7 +488,6 @@ def get_content_based_recommendations(product_name, top_n=5):
         )[:top_n]
     )
 
-    # Convert queryset to clean list
     results = [
         {
             "product_id": row["recommended_product__product_id"],
@@ -499,18 +499,21 @@ def get_content_based_recommendations(product_name, top_n=5):
     ]
 
     return results
- 
+
 
  
 # ---------------------------------------------------------------------
 # ✅ Collaborative Filtering (Customers who bought X also bought Y)
-# ---------------------------------------------------------------------
+# --------------------------------------------------------------------- 
+from django.db.models import Count
+
 def get_collaborative_recommendations(product_id, top_n=5):
     """
-    Product-to-product collaborative filtering
+    Collaborative Filtering (Product → Product)
+    Finds: Customers who bought X also bought Y
     """
 
-    # customers who bought this product
+    # Step 1: customers who bought the product
     customers = PurchaseHistory.objects.filter(
         product_id=product_id
     ).values_list("customer_id", flat=True)
@@ -518,9 +521,10 @@ def get_collaborative_recommendations(product_id, top_n=5):
     if not customers:
         return []
 
-    # products purchased by those customers
+    # Step 2: products purchased by those customers
     qs = (
-        PurchaseHistory.objects.filter(customer_id__in=customers)
+        PurchaseHistory.objects
+        .filter(customer_id__in=customers)
         .exclude(product_id=product_id)
         .values("product_id", "product__product_name")
         .annotate(freq=Count("product_id"))
@@ -536,13 +540,12 @@ def get_collaborative_recommendations(product_id, top_n=5):
         for row in qs
     ]
 
-
 # ---------------------------------------------------------------------
 # ✅ Upsell Recommendations (higher price / premium versions)
-# ---------------------------------------------------------------------
+# --------------------------------------------------------------------- 
 def get_upsell_recommendations(product_id, top_n=5):
     """
-    Recommends higher-priced products in the same category.
+    Higher priced products in the same category (Upsell)
     """
 
     try:
@@ -551,27 +554,31 @@ def get_upsell_recommendations(product_id, top_n=5):
         return []
 
     qs = (
-        Product.objects.filter(category=base.category)
+        Product.objects
+        .filter(category=base.category)
         .exclude(product_id=product_id)
         .filter(price__gt=base.price)
         .order_by("price")[:top_n]
     )
 
     return [
-        {"product_id": p.product_id, "product_name": p.product_name, "price": float(p.price)}
+        {
+            "product_id": p.product_id,
+            "product_name": p.product_name,
+            "price": float(p.price)
+        }
         for p in qs
     ]
 
-
-
 # ---------------------------------------------------------------------
 # ✅ Cross-Sell Recommendations ("Frequently bought together")
-# ---------------------------------------------------------------------
+# --------------------------------------------------------------------- 
 def get_crosssell_recommendations(product_id, top_n=5):
     """
-    Recommended products bought together with this product.
+    Cross-sell = Frequently Bought Together
     """
 
+    # Step 1: Find customers who bought this
     customers = PurchaseHistory.objects.filter(
         product_id=product_id
     ).values_list("customer_id", flat=True)
@@ -579,8 +586,10 @@ def get_crosssell_recommendations(product_id, top_n=5):
     if not customers:
         return []
 
+    # Step 2: Find other products those customers bought
     qs = (
-        PurchaseHistory.objects.filter(customer_id__in=customers)
+        PurchaseHistory.objects
+        .filter(customer_id__in=customers)
         .exclude(product_id=product_id)
         .values("product_id", "product__product_name")
         .annotate(freq=Count("product_id"))
@@ -588,7 +597,11 @@ def get_crosssell_recommendations(product_id, top_n=5):
     )
 
     return [
-        {"product_id": row["product_id"], "product_name": row["product__product_name"], "score": row["freq"]}
+        {
+            "product_id": row["product_id"],
+            "product_name": row["product__product_name"],
+            "score": row["freq"]
+        }
         for row in qs
     ]
 
@@ -755,3 +768,332 @@ def get_upsell_crosssell(product_id):
         "upsell": get_upsell_recommendations(product_id),
         "cross_sell": get_crosssell_recommendations(product_id)
     }
+
+
+# recommender_engine.py
+
+import pickle
+import numpy as np
+
+MODEL_FILE = "recommender/trained_models/simple_cf_model.pkl"
+
+# Load model only once
+with open(MODEL_FILE, "rb") as f:
+    cf_model = pickle.load(f)
+
+
+
+def recommend_products(customer_id, num_recs=5):
+    """
+    Unified function used by Django views.
+    """
+    try:
+        if customer_id not in cf_model:
+            return []
+
+        user_scores = cf_model[customer_id]
+
+        sorted_scores = sorted(
+            user_scores.items(),
+            key=lambda x: x[1],
+            reverse=True
+        )
+
+        return [
+            {"product_id": pid, "score": float(score)}
+            for pid, score in sorted_scores[:num_recs]
+        ]
+
+    except Exception as e:
+        print("Recommendation Engine Error:", e)
+        return []
+
+
+import numpy as np
+import pickle
+import os
+from django.conf import settings
+
+# --------------------------------------------------------
+# LOAD HYBRID MODEL
+# -------------------------------------------------------- 
+# --------------------------------------------------------
+# LOAD HYBRID MODEL (CF-based)
+# --------------------------------------------------------
+HYBRID_MODEL_PATH = os.path.join(
+    settings.BASE_DIR,
+    "recommender",
+    "trained_models",
+    "hybrid_recommender.pkl"
+)
+# HYBRID MODEL
+try:
+    print(f"📥 Loading Hybrid Recommendation Model: {HYBRID_MODEL_PATH}")
+
+    with open(HYBRID_MODEL_PATH, "rb") as f:
+        HYBRID_MODEL = pickle.load(f)
+
+    print("✅ Hybrid Recommender Loaded Successfully")
+
+except Exception as e:
+    print(f"❌ Hybrid Model Load Error: {e}")
+    HYBRID_MODEL = None
+
+
+# --------------------------------------------------------
+# HYBRID RECOMMENDATION FUNCTION
+# -------------------------------------------------------- 
+def get_hybrid_recommendations(customer_id, top_n=10):
+    """
+    Hybrid = CF Only (because no content model exists)
+    """
+
+    if HYBRID_MODEL is None:
+        return {"error": "Hybrid model not loaded"}
+
+    cf = HYBRID_MODEL["cf"]
+    user_item = cf["user_item_matrix"]
+    sim_matrix = cf["similarity_df"]
+
+    # 1. User must exist
+    if customer_id not in user_item.index:
+        return []  # New user → no recommendations yet
+
+    # 2. Get similarity scores
+    sim_scores = sim_matrix.loc[customer_id]
+
+    # 3. Sort similar users
+    similar_users = sim_scores.sort_values(ascending=False)[1:11]
+
+    # 4. Weighted score of products
+    weighted_scores = user_item.loc[similar_users.index].T.dot(similar_users)
+
+    # 5. Remove products the user already bought
+    purchased = user_item.loc[customer_id]
+    weighted_scores = weighted_scores[purchased == 0]
+
+    # 6. Top-N products
+    top_products = weighted_scores.sort_values(ascending=False).head(top_n)
+
+    return [
+        {"product_id": int(pid), "score": float(score)}
+        for pid, score in top_products.items()
+    ]
+
+
+import pickle
+import numpy as np
+import pandas as pd
+import os
+
+MODEL_DIR = os.path.join("recommender", "trained_models")
+
+# ------------------------------------------------------------
+# LOAD HYBRID MODEL
+# ------------------------------------------------------------
+def load_hybrid():
+    path = os.path.join(MODEL_DIR, "hybrid_recommender.pkl")
+
+    with open(path, "rb") as f:
+        model = pickle.load(f)
+
+    return model
+
+
+# ------------------------------------------------------------
+# GET RECOMMENDATIONS FOR A CUSTOMER
+# ------------------------------------------------------------
+def get_recommendations(customer_id, top_n=5):
+    model = load_hybrid()
+
+    cf_model = model["cf"]
+    user_item = cf_model["user_item_matrix"]
+    similarity_df = cf_model["similarity_df"]
+
+    # --------------------------------------------------------
+    # Step 1 — Check if user exists
+    # --------------------------------------------------------
+    if customer_id not in similarity_df.index:
+        return {
+            "status": "error",
+            "message": f"Customer {customer_id} not found in training data.",
+            "recommendations": []
+        }
+
+    # --------------------------------------------------------
+    # Step 2 — Get similar customers
+    # --------------------------------------------------------
+    similarity_scores = similarity_df.loc[customer_id]
+
+    # Remove self
+    similarity_scores = similarity_scores.drop(customer_id)
+
+    similar_customers = similarity_scores.sort_values(ascending=False)
+
+    # --------------------------------------------------------
+    # Step 3 — Score products based on similar customers
+    # --------------------------------------------------------
+    weighted_scores = {}
+
+    for other_user, score in similar_customers.items():
+        user_products = user_item.loc[other_user]
+
+        for product_id, rating in user_products.items():
+            if rating > 0:  # means user purchased
+                if product_id not in weighted_scores:
+                    weighted_scores[product_id] = 0
+                weighted_scores[product_id] += score * rating
+
+    # --------------------------------------------------------
+    # Step 4 — Remove products already purchased by target user
+    # --------------------------------------------------------
+    target_products = user_item.loc[customer_id]
+    purchased_products = set(target_products[target_products > 0].index)
+
+    # Filter only new products
+    recommendations = {
+        product: score
+        for product, score in weighted_scores.items()
+        if product not in purchased_products
+    }
+
+    # --------------------------------------------------------
+    # Step 5 — Sort & return top-N
+    # --------------------------------------------------------
+    sorted_recs = sorted(recommendations.items(), key=lambda x: x[1], reverse=True)
+
+    result = [int(prod_id) for prod_id, _ in sorted_recs[:top_n]]
+
+    return {
+        "status": "success",
+        "customer_id": customer_id,
+        "recommended_products": result
+    }
+
+
+# recommender/recommender_engine.py
+
+import pickle
+import numpy as np
+
+# ------------ CF MODEL LOADING ---------------
+CF_MODEL_PATH = r"C:\Users\mansi\Downloads\PartA_02-12-25Teim\recommender\trained_models\recommender_model.pkl"
+
+try:
+    with open(CF_MODEL_PATH, "rb") as f:
+        cf_model = pickle.load(f)
+    print("✅ CF Model Loaded in recommender_engine.py")
+except Exception as e:
+    print("❌ CF Model Load Failed:", e)
+    cf_model = None
+
+
+# ------------ HYBRID MODEL LOADING -------------
+HYBRID_MODEL_PATH = r"C:\Users\mansi\Downloads\PartA_02-12-25Teim\recommender\trained_models\hybrid_recommender.pkl"
+
+try:
+    with open(HYBRID_MODEL_PATH, "rb") as f:
+        hybrid_model = pickle.load(f)
+    print("✅ Hybrid Model Loaded in recommender_engine.py")
+except Exception as e:
+    print("❌ Hybrid Model Load Failed:", e)
+    hybrid_model = None
+
+
+
+# ============================================================
+# 1️⃣  CF RECOMMENDER FUNCTION
+# ============================================================
+
+def get_cf_recommendations(customer_id, top_k=10):
+    """Return CF-based recommendations."""
+    
+    if cf_model is None:
+        return []
+
+    try:
+        recommendations = cf_model.get_recommendations(customer_id, top_k)
+        return recommendations
+    except Exception as e:
+        print("❌ CF Recommender Error:", e)
+        return []
+
+
+# ============================================================
+# 2️⃣  HYBRID RECOMMENDER FUNCTION
+# ============================================================
+
+def get_hybrid_recommendations(customer_id, top_k=10):
+    """Return hybrid recommendations."""
+    
+    if hybrid_model is None:
+        return []
+
+    try:
+        recommendations = hybrid_model.predict(customer_id, top_k)
+        return recommendations
+    except Exception as e:
+        print("❌ Hybrid Recommender Error:", e)
+        return []
+
+
+
+from crmapp.models import customer_details, Product
+from recommender.models import PestRecommendation
+from django.utils import timezone
+
+def generate_demographic_recommendations():
+    customers = customer_details.objects.all()
+    products = Product.objects.all()
+
+    count = 0
+
+    for customer in customers:
+
+        city = (customer.soldtopartycity or "").lower()
+        ctype = (customer.customer_type or "").lower()
+
+        # RULE 1 — City-based (Mosquito hotspots)
+        if city in ["mumbai", "thane", "navi mumbai", "pune", "nagpur"]:
+            for p in products:
+                if "Mosquito" in p.product_name:
+                    PestRecommendation.objects.create(
+                        customer_id=customer.id,
+                        recommended_product=p,
+                        recommendation_type="demographic",
+                        confidence_score=0.83,
+                        created_at=timezone.now(),
+                    )
+                    count += 1
+
+        # RULE 2 — Commercial & Industrial
+        if ctype in ["commercial", "warehouse", "industrial"]:
+            for p in products:
+                if p.category == "Fumigation":
+                    PestRecommendation.objects.create(
+                        customer_id=customer.id,
+                        recommended_product=p,
+                        recommendation_type="demographic",
+                        confidence_score=0.78,
+                        created_at=timezone.now(),
+                    )
+                    count += 1
+
+        # RULE 3 — Residential
+        if ctype in ["residential", "home", "flat", "apartment"]:
+            for p in products:
+                if (
+                    "Cockroach" in p.product_name
+                    or "Ant" in p.product_name
+                    or "General pest" in p.product_name
+                ):
+                    PestRecommendation.objects.create(
+                        customer_id=customer.id,
+                        recommended_product=p,
+                        recommendation_type="demographic",
+                        confidence_score=0.72,
+                        created_at=timezone.now(),
+                    )
+                    count += 1
+
+    return count
